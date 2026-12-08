@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>NEON ARENA // Live Multiplayer</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <canvas id="arena-canvas"></canvas>
+
+  <!-- Lobby Overlay -->
+  <div id="lobby-overlay" class="overlay">
+    <div class="lobby-card">
+      <div class="brand">
+        <span class="badge">LIVE MULTIPLAYER</span>
+        <h1>NEON <span>ARENA</span></h1>
+        <p class="subtitle">Fast-paced top-down cyber combat. Share a room code to play across tabs or LAN.</p>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Callsign</span>
+          <input id="player-name" type="text" maxlength="16" placeholder="Pilot" autocomplete="off">
+        </label>
+
+        <label class="field">
+          <span>Room Code</span>
+          <input id="room-code" type="text" maxlength="8" value="ARENA1" placeholder="ARENA1" autocomplete="off">
+        </label>
+      </div>
+
+      <label class="toggle-row">
+        <input id="with-bots" type="checkbox" checked>
+        <span>Include AI bot opponent when creating a room</span>
+      </label>
+
+      <div class="btn-row">
+        <button id="btn-join" class="btn primary">Join Room</button>
+        <button id="btn-create" class="btn accent">Create Private Room</button>
+      </div>
+
+      <div class="rooms-section">
+        <div class="rooms-header">
+          <span>Active Lobbies</span>
+          <button id="btn-refresh-rooms" class="btn-link" type="button">Refresh</button>
+        </div>
+        <div id="room-list" class="room-list">
+          <div class="room-empty">Connecting to server...</div>
+        </div>
+      </div>
+
+      <div class="controls-preview">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</div>
+        <div><kbd>Mouse</kbd> Aim &amp; <kbd>Click</kbd>/<kbd>Space</kbd> Fire</div>
+        <div><kbd>Shift</kbd>/<kbd>Right-Click</kbd> Dash</div>
+        <div><kbd>Enter</kbd> Chat</div>
+      </div>
+      <div id="lobby-error" class="error-banner hidden"></div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top-left glass">
+      <div class="room-pill">
+        <span class="dot-live"></span>
+        <span>ROOM <strong id="hud-room">ARENA1</strong></span>
+        <button id="btn-copy-room" class="mini-btn" title="Copy room code">Copy</button>
+      </div>
+      <div class="stat-row">
+        <span id="hud-ping">-- ms</span>
+        <span id="hud-timer" class="timer">02:30</span>
+        <span id="hud-goal">Goal: 15</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-add-bot" class="mini-btn">+ Bot</button>
+        <button id="btn-rem-bot" class="mini-btn">- Bot</button>
+        <button id="btn-reset" class="mini-btn">Restart</button>
+        <button id="btn-mute" class="mini-btn">Sound: On</button>
+        <button id="btn-leave" class="mini-btn danger">Leave</button>
+      </div>
+    </div>
+
+    <div class="hud-top-right glass">
+      <div class="panel-title">Scoreboard</div>
+      <div id="scoreboard" class="scoreboard"></div>
+    </div>
+
+    <div id="kill-feed" class="kill-feed"></div>
+
+    <div class="hud-bottom-left glass">
+      <div id="chat-log" class="chat-log"></div>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" type="text" maxlength="120" placeholder="Press Enter to chat..." autocomplete="off">
+      </form>
+    </div>
+
+    <div class="hud-bottom-center glass">
+      <div class="vital-bars">
+        <div class="bar-label">
+          <span>HP</span>
+          <span id="hp-text">100</span>
+        </div>
+        <div class="bar-track"><div id="hp-fill" class="bar-fill hp"></div></div>
+        <div class="bar-label">
+          <span>SHIELD</span>
+          <span id="shield-text">0</span>
+        </div>
+        <div class="bar-track"><div id="shield-fill" class="bar-fill shield"></div></div>
+      </div>
+      <div class="abilities">
+        <div id="dash-badge" class="ability-pill ready">DASH READY</div>
+        <div id="buff-pills" class="buff-pills"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Respawn / Gameover Banner -->
+  <div id="center-banner" class="center-banner hidden"></div>
+
+  <script src="/js/audio.js"></script>
+  <script src="/js/game.js"></script>
+</body>
+</html>
