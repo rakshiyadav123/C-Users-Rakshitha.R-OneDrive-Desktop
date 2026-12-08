@@ -1,0 +1,10 @@
+10:44:34 **** Incremental Build of configuration Debug for project machinery ****
+make -j8 all 
+arm-none-eabi-size  machinery.elf 
+   text	   data	    bss	    dec	    hex	filename
+  10260	     12	   1716	  11988	   2ed4	machinery.elf
+Finished building: default.size.stdout
+ 
+
+10:44:35 Build Finished. 0 errors, 0 warnings. (took 930ms)
+

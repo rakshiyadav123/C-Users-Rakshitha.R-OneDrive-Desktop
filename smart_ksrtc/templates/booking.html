@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% block title %}Book ticket{% endblock %}
+{% block body %}
+<div id="alerts"></div>
+<div class="card step" id="s-bus"><h2 id="h-bus"></h2><select id="bus"></select><br><br>
+<button class="btn" id="bus-next"></button> <a class="btn grey" href="/" id="home1"></a></div>
+
+<div class="card step" id="s-board"><h2 id="h-board"></h2>
+<button class="btn alt" id="detect"></button>
+<div id="det-result"></div><p id="manual-l"></p><div class="stopbtns" id="board-list"></div></div>
+
+<div class="card step" id="s-student"><h2 id="h-student"></h2>
+<video id="vid" playsinline muted></video><br>
+<button class="btn" id="scan-start"></button> <button class="btn alt" id="scan-now"></button>
+<p><small class="hint" id="qr-manual-l"></small></p>
+<div class="row"><input type="text" id="qr-code" placeholder="KSRTC-STU:STU001"><button class="btn grey" id="qr-send"></button></div>
+<div id="student-info"></div>
+<div id="face-box" style="display:none"><h2 id="h-face"></h2>
+<video id="fvid" playsinline muted></video><br>
+<button class="btn" id="face-btn"></button> <small class="hint" id="face-left"></small></div></div>
+
+<div class="card step" id="s-senior"><h2 id="h-senior"></h2>
+<input type="text" id="sen-id" placeholder="SEN001"><br><br><button class="btn" id="sen-btn"></button></div>
+
+<div class="card step" id="s-dest"><h2 id="h-dest"></h2>
+<div style="text-align:center"><button class="btn alt mic" id="mic">🎤</button>
+<p id="mic-hint"></p><div class="row"><label id="vl-l"></label>
+<select id="vlang"><option value="kn">ಕನ್ನಡ (Kannada / mixed)</option><option value="en">English</option></select></div></div>
+<div id="voice-result"></div>
+<p id="manual-d"></p><div class="stopbtns" id="dest-list"></div>
+<p id="cnt-wrap"><span id="cnt-l"></span> <input type="number" id="count" min="1" max="10" value="1" style="width:90px"></p></div>
+
+<div class="card step" id="s-pay"><h2 id="h-pay"></h2><div id="summary"></div>
+<div class="fare" id="fare"></div><p id="fare-detail"></p>
+<div id="pay-opts"><label><input type="radio" name="pm" value="cash" checked> <span id="pm-cash"></span></label>
+&nbsp; <label><input type="radio" name="pm" value="upi"> <span id="pm-upi"></span></label><br>
+<label class="noprint"><input type="checkbox" id="simfail"> <small id="simfail-l"></small></label></div><br>
+<button class="btn" id="confirm"></button> <button class="btn grey" id="back-dest"></button></div>
+
+<div class="card" id="stepper"><small class="hint" id="demo-note"></small></div>
+{% endblock %}
+{% block scripts %}
+<script>const CATEGORY="{{ cat }}";</script>
+<script src="{{ url_for('static', filename='js/location.js') }}"></script>
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script src="{{ url_for('static', filename='js/booking.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,7 @@
+City Hospital
+Bill No: B-4004
+Date: 2026-03-20
+Patient Name: Meenakshi Raman
+Consultation: Rs. 15,000
+Medicines: Rs. 10,000
+Total Amount: Rs. 25,000

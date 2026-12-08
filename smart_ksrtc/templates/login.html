@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}
+<div class="card" style="max-width:380px;margin:30px auto"><h2>Admin Login</h2>
+{% if error %}<div class="msg err">Wrong username or password.</div>{% endif %}
+<form method="post"><input type="text" name="username" placeholder="Username" autofocus>
+<input type="password" name="password" placeholder="Password"><br><br>
+<button class="btn" type="submit">Login</button> <a class="btn grey" href="/">Back</a></form>
+<p><small class="hint">First-time login: admin / admin123 (change it in the dashboard).</small></p></div>{% endblock %}

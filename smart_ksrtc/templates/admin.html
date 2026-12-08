@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Admin{% endblock %}
+{% block body %}
+<div class="row" style="margin-bottom:8px"><h2 style="flex:3;margin:0">Admin Dashboard</h2>
+<a class="btn grey sm" href="/">Home</a><a class="btn red sm" href="/admin/logout">Logout</a></div>
+<div id="msg"></div>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}

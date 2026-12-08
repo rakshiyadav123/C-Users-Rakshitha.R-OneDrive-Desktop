@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart KSRTC Ticketing System</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><h1>Smart KSRTC Ticketing System</h1><p>Passenger booking • QR payment request • digital ticket • voice assistance</p></header>
+<main>
+  <section class="notice"><strong>Demo mode:</strong> The displayed UPI QR is a payment request only. This starter does not receive bank confirmation. Never use the demo confirmation button to issue a real ticket.</section>
+  <section class="panel">
+    <h2>Passenger and journey details</h2>
+    <div class="grid">
+      <label>Passenger name<input id="passenger" placeholder="Enter passenger name"></label>
+      <label>From<input id="origin" placeholder="Boarding point"></label>
+      <label>To<input id="destination" placeholder="Destination"></label>
+      <label>Ticket fare (₹)<input id="amount" type="number" min="1" step="0.5" value="50"></label>
+    </div>
+    <div class="actions">
+      <button id="voiceBtn">🎙 Start voice assistant</button>
+      <button id="speakBtn" class="secondary">🔊 Test speaker</button>
+      <button id="paymentBtn">Generate UPI QR</button>
+    </div>
+    <p id="voiceStatus" class="muted">Voice input/output uses your browser. Allow microphone access when prompted.</p>
+  </section>
+
+  <section id="paymentPanel" class="panel hidden">
+    <h2>Scan to pay</h2>
+    <div class="payment">
+      <img id="paymentQr" alt="UPI payment QR code">
+      <div><p>Amount: <strong id="paymentAmount"></strong></p><p>Booking ID: <span id="bookingId"></span></p>
+      <p class="warning">Payment confirmation is not connected in this demo.</p>
+      <button id="demoConfirmBtn" class="danger">Demo only: simulate confirmation</button></div>
+    </div>
+  </section>
+
+  <section id="ticketPanel" class="panel hidden">
+    <h2>Demonstration ticket</h2>
+    <p class="warning">This ticket is marked NOT VERIFIED. It is for testing the screen and QR workflow only.</p>
+    <div id="ticketDetails"></div>
+    <img id="ticketQr" class="ticketqr" alt="Ticket QR code">
+  </section>
+</main>
+<footer>For real UPI collection, integrate a regulated payment provider and verify payment on the server before issuing tickets.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+[
+  {
+    "claim_id": "CLM-001",
+    "claimant_name": "Ravi Kumar",
+    "policy_number": "POL-001",
+    "policy_start": "2025-01-01",
+    "claim_date": "2026-03-15",
+    "claimed_amount": 45000,
+    "documents": [
+      "001_bill.txt"
+    ],
+    "_note": "Clean claim"
+  },
+  {
+    "claim_id": "CLM-002",
+    "claimant_name": "Anita Sharma",
+    "policy_number": "POL-002",
+    "policy_start": "2025-01-01",
+    "claim_date": "2026-03-16",
+    "claimed_amount": 50000,
+    "documents": [
+      "002_bill.txt"
+    ],
+    "_note": "Claimed amount 11% above bill"
+  },
+  {
+    "claim_id": "CLM-003",
+    "claimant_name": "Suresh Patel",
+    "policy_number": "POL-003",
+    "policy_start": "2025-01-01",
+    "claim_date": "2026-03-17",
+    "claimed_amount": 30000,
+    "documents": [
+      "003_bill.txt"
+    ],
+    "_note": "Re-uses bill number B-1001 from CLM-001"
+  },
+  {
+    "claim_id": "CLM-004",
+    "claimant_name": "Meena Iyer",
+    "policy_number": "POL-004",
+    "policy_start": "2025-01-01",
+    "claim_date": "2026-03-18",
+    "claimed_amount": 25000,
+    "documents": [
+      "004_bill.txt"
+    ],
+    "_note": "Name mismatch + bill dated after claim"
+  },
+  {
+    "claim_id": "CLM-005",
+    "claimant_name": "Karan Singh",
+    "policy_number": "POL-005",
+    "policy_start": "2025-01-01",
+    "claim_date": "2026-03-19",
+    "claimed_amount": 900000,
+    "documents": [
+      "005_bill.txt"
+    ],
+    "_note": "Extremely high amount"
+  },
+  {
+    "claim_id": "CLM-006",
+    "claimant_name": "Priya Nair",
+    "policy_number": "POL-006",
+    "policy_start": "2025-01-01",
+    "claim_date": "2026-03-20",
+    "claimed_amount": 18000,
+    "documents": [],
+    "_note": "No documents submitted"
+  },
+  {
+    "claim_id": "CLM-007",
+    "claimant_name": "Ravi Kumar",
+    "policy_number": "POL-007",
+    "policy_start": "2025-01-01",
+    "claim_date": "2026-03-21",
+    "claimed_amount": 45000,
+    "documents": [
+      "007_bill.txt"
+    ],
+    "_note": "Same claimant/amount/date as CLM-001, different bill number"
+  },
+  {
+    "claim_id": "CLM-008",
+    "claimant_name": "Dev Mehta",
+    "policy_number": "POL-008",
+    "policy_start": "2025-01-01",
+    "claim_date": "2026-03-22",
+    "claimed_amount": 22000,
+    "documents": [
+      "008_bill.txt"
+    ],
+    "_note": "Bill predates policy start"
+  }
+]

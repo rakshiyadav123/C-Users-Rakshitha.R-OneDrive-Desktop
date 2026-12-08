@@ -1,0 +1,7 @@
+City Hospital
+Bill No: B-5005
+Date: 2026-03-15
+Patient Name: Karan Singh
+Consultation: Rs. 540,000
+Medicines: Rs. 360,000
+Total Amount: Rs. 900,000

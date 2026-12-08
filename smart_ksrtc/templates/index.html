@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block body %}
+<div class="card" style="text-align:center">
+<div style="font-size:64px">🚌</div>
+<h2 id="t-title"></h2><p id="t-sub"></p>
+<div class="row" style="justify-content:center;max-width:460px;margin:auto">
+<button class="btn alt" id="mic" style="font-size:22px">🎤 <span id="t-mic"></span></button>
+<button class="btn grey" id="rep">🔁 <span id="t-rep"></span></button></div>
+<div id="vmsg"></div></div>
+<div class="grid">
+<a class="btn big" href="/book?cat=normal" id="b-normal"></a>
+<a class="btn big" href="/book?cat=student" id="b-student" style="background:#1a5fb4"></a>
+<a class="btn big" href="/book?cat=senior" id="b-senior" style="background:#8e44ad"></a></div>
+<p style="text-align:center;margin-top:20px"><a href="/admin/login" id="t-admin"></a></p>
+{% endblock %}
+{% block scripts %}<script>
+const T={en:{title:"Welcome! Book your bus ticket",sub:"Choose your ticket type, or press the microphone and speak.",mic:"Speak",rep:"Repeat instruction",
+normal:"🎫 Normal ticket",student:"🎓 Student ticket",senior:"👴 Senior citizen ticket",admin:"Admin login",
+say:"Welcome. Please choose normal, student or senior citizen ticket. Or press the microphone."},
+kn:{title:"ಸ್ವಾಗತ! ನಿಮ್ಮ ಬಸ್ ಟಿಕೆಟ್ ಬುಕ್ ಮಾಡಿ",sub:"ಟಿಕೆಟ್ ಪ್ರಕಾರ ಆಯ್ಕೆ ಮಾಡಿ, ಅಥವಾ ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ.",mic:"ಮಾತನಾಡಿ",rep:"ಮತ್ತೆ ಹೇಳಿ",
+normal:"🎫 ಸಾಮಾನ್ಯ ಟಿಕೆಟ್",student:"🎓 ವಿದ್ಯಾರ್ಥಿ ಟಿಕೆಟ್",senior:"👴 ಹಿರಿಯ ನಾಗರಿಕ ಟಿಕೆಟ್",admin:"ಅಡ್ಮಿನ್ ಲಾಗಿನ್",
+say:"ಸ್ವಾಗತ. ಸಾಮಾನ್ಯ, ವಿದ್ಯಾರ್ಥಿ ಅಥವಾ ಹಿರಿಯ ನಾಗರಿಕ ಟಿಕೆಟ್ ಆಯ್ಕೆ ಮಾಡಿ. ಅಥವಾ ಮೈಕ್ ಒತ್ತಿ."}};
+const L=localStorage.getItem('lang')||'en',t=T[L];
+for(const k of ['title','sub','mic','rep','admin'])document.getElementById('t-'+k).textContent=t[k];
+for(const k of ['normal','student','senior'])document.getElementById('b-'+k).textContent=t[k];
+function show(m){document.getElementById('vmsg').innerHTML='<div class="msg warn">'+m+'</div>'}
+document.getElementById('rep').onclick=()=>{if(!Voice.speak(t.say,L))show('Speech output is not supported in this browser. Please use Chrome or Edge.')};
+document.getElementById('mic').onclick=()=>{
+ Voice.listen(alts=>{const s=alts.join(' ').toLowerCase();
+  const cat=/student|ವಿದ್ಯಾರ್ಥಿ|vidyarthi/.test(s)?'student':/senior|ಹಿರಿಯ|hiriya/.test(s)?'senior':'normal';
+  location.href='/book?cat='+cat},
+  e=>show(Voice.errorText(e)));};
+</script>{% endblock %}

@@ -1,0 +1,5 @@
+numpy
+pandas
+scikit-learn
+reportlab
+# optional: pdfplumber (PDF text), pytesseract + pillow + Tesseract binary (image OCR)

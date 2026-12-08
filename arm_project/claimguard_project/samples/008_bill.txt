@@ -1,0 +1,7 @@
+City Hospital
+Bill No: B-8008
+Date: 2024-12-01
+Patient Name: Dev Mehta
+Consultation: Rs. 13,200
+Medicines: Rs. 8,800
+Total Amount: Rs. 22,000

@@ -1,0 +1,29 @@
+1] benevolent(kind and generous)
+2] candid(honest and open)
+3] diligent(showing care and hard work )
+4] resilient(able to recover)
+5] ambitious (having a strong desire to succeed)
+6] eloquent(speaking clearly and beautifully)
+7] meticulous(paying great attention to every small detail)
+8] pragmatic(dealing with things sensibly and realistically)
+9] versatile(able to adapt to many different functions)
+10] jovial (cheerful and friendly)
+11] frugal (careful with money or food)
+12] empathy(the ability to understand another persons feelings )
+13] generous (willing to share with others )
+14] wisdom(good knowledge and judgment)
+15] refuse(to say no)
+16] lend(to give something for a short time)
+17] indeed(really,truly)
+18] fortunately(happily)
+19] unfortunately(sadly)
+20] therefore (for that reason)
+21] moreover(in addition)
+22] perhaps(may be)
+23] certainely(definetly)
+24] assit(help)
+
+
+
+
+

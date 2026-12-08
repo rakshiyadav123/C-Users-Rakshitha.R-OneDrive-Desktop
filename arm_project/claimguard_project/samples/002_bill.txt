@@ -1,0 +1,7 @@
+City Hospital
+Bill No: B-2002
+Date: 2026-03-10
+Patient Name: Anita Sharma
+Consultation: Rs. 27,000
+Medicines: Rs. 18,000
+Total Amount: Rs. 45,000

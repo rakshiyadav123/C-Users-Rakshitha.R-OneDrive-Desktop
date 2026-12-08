@@ -1,0 +1,7 @@
+City Hospital
+Bill No: B-7777
+Date: 2026-03-12
+Patient Name: Ravi Kumar
+Consultation: Rs. 27,000
+Medicines: Rs. 18,000
+Total Amount: Rs. 45,000

@@ -1,0 +1,7 @@
+City Hospital
+Bill No: B-1001
+Date: 2026-03-12
+Patient Name: Suresh Patel
+Consultation: Rs. 18,000
+Medicines: Rs. 12,000
+Total Amount: Rs. 30,000

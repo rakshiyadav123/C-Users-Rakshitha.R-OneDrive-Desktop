@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% block title %}Ticket {{ t.ticket_no }}{% endblock %}
+{% block body %}
+<div class="card noprint" style="text-align:center">
+<h2>✅ Ticket ready / ಟಿಕೆಟ್ ಸಿದ್ಧ</h2>
+<div class="row" style="max-width:520px;margin:auto">
+<select id="size"><option value="w80">80 mm receipt</option><option value="w58">58 mm receipt</option></select>
+<button class="btn" onclick="doPrint()">🖨 Print preview</button>
+<a class="btn grey" href="/ticket/{{ t.ticket_no }}/download">⬇ Save (.txt)</a>
+<a class="btn alt" href="/">New ticket</a></div>
+<p><small class="hint">To save as PDF: choose “Save as PDF” as the printer in the print window.</small></p>
+<div id="pmsg"></div></div>
+
+<div class="receipt w80" id="receipt">
+<h3>{{ project }}</h3><div style="text-align:center">ಸ್ಮಾರ್ಟ್ ಕೆಎಸ್‌ಆರ್‌ಟಿಸಿ ಟಿಕೆಟ್</div><hr>
+<div class="line"><span>Ticket No</span><b>{{ t.ticket_no }}</b></div>
+<div class="line"><span>Bus ID</span><span>{{ t.bus_id }}</span></div>
+<div class="line"><span>Bus No</span><span>{{ t.bus_number }}</span></div>
+<div class="line"><span>Category</span><span>{{ t.category|title }}</span></div>
+<div class="line"><span>Passenger</span><span>{{ t.passenger_ref or '-' }} x{{ t.passengers }}</span></div><hr>
+<div class="line"><span>From</span><b>{{ t.board_en }}</b></div>
+<div class="line"><span></span><span>{{ t.board_kn }}</span></div>
+<div class="line"><span>To</span><b>{{ t.dest_en }}</b></div>
+<div class="line"><span></span><span>{{ t.dest_kn }}</span></div>
+<div class="line"><span>Date</span><span>{{ t.created_at[:10] }}</span></div>
+<div class="line"><span>Time</span><span>{{ t.created_at[11:] }}</span></div>
+<div class="line"><span>Distance</span><span>{{ '%.1f'|format(t.distance_km) }} km</span></div><hr>
+<div class="line"><b>FARE</b><b>Rs {{ '%.0f'|format(t.fare) }}</b></div>
+<div class="line"><span>Payment</span><span>{{ t.payment_status }}</span></div>
+<div class="line"><span>Pass check</span><span>{{ t.pass_status }}</span></div><hr>
+<img src="/ticket/{{ t.ticket_no }}/qr.png" alt="QR">
+<div style="text-align:center;font-size:11px">Demo ticket - not official</div></div>
+{% endblock %}
+{% block scripts %}<script>
+const sizeSel=document.getElementById('size'), rc=document.getElementById('receipt');
+let styleEl=document.createElement('style'); document.head.appendChild(styleEl);
+function applySize(){ rc.className='receipt '+sizeSel.value; const mm=sizeSel.value==='w58'?58:80;
+  styleEl.textContent='@page{size:'+mm+'mm auto;margin:2mm}'; }
+sizeSel.onchange=applySize; applySize();
+function doPrint(){
+  const m=document.getElementById('pmsg');
+  if(typeof window.print!=='function'){ m.innerHTML='<div class="msg err">Printing not available in this browser.</div>'; return; }
+  m.innerHTML='<div class="msg warn">If no printer is connected, choose “Save as PDF”. Printer status cannot be read by the browser.<br>ಪ್ರಿಂಟರ್ ಸಂಪರ್ಕವಿಲ್ಲದಿದ್ದರೆ “Save as PDF” ಆಯ್ಕೆಮಾಡಿ.</div>';
+  window.print();
+}
+</script>{% endblock %}

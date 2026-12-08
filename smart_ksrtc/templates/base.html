@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Smart KSRTC{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head><body>
+<header><span class="logo">🚌</span><h1>Smart KSRTC <small style="font-weight:400">· ಸ್ಮಾರ್ಟ್ ಕೆಎಸ್‌ಆರ್‌ಟಿಸಿ</small></h1>
+<span class="lang"><button id="lang-en" onclick="setLang('en')">English</button> <button id="lang-kn" onclick="setLang('kn')">ಕನ್ನಡ</button></span></header>
+<main>{% block body %}{% endblock %}</main>
+<script src="{{ url_for('static', filename='js/voice.js') }}"></script>
+<script>
+function setLang(l){localStorage.setItem('lang',l);location.reload()}
+(function(){const l=localStorage.getItem('lang')||'en';document.getElementById('lang-'+l).classList.add('on');document.documentElement.lang=l})();
+</script>
+{% block scripts %}{% endblock %}</body></html>
