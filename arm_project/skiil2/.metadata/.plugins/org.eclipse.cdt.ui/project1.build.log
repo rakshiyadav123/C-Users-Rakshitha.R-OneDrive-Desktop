@@ -1,6 +1,5 @@
-15:41:03 **** Incremental Build of configuration Debug for project project1 ****
+10:53:35 **** Incremental Build of configuration Debug for project project1 ****
 make -j8 all 
-arm-none-eabi-gcc "../Core/Src/stm32f4xx_it.c" -mcpu=cortex-m4 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F401xE -c -I../Core/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I../Drivers/CMSIS/Include -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Core/Src/stm32f4xx_it.d" -MT"Core/Src/stm32f4xx_it.o" --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -o "Core/Src/stm32f4xx_it.o"
 arm-none-eabi-gcc -o "project1.elf" @"objects.list"   -mcpu=cortex-m4 -T"C:\Users\Rakshitha.R\OneDrive\Desktop\arm_project\skiil2\project1\STM32F401RETX_FLASH.ld" --specs=nosys.specs -Wl,-Map="project1.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
 C:/ST/STM32CubeIDE_1.19.0/STM32CubeIDE/plugins/com.st.stm32cube.ide.mcu.externaltools.gnu-tools-for-stm32.13.3.rel1.win32_1.0.0.202411081344/tools/bin/../lib/gcc/arm-none-eabi/13.3.1/../../../../arm-none-eabi/bin/ld.exe: ./Core/Src/stm32f4xx_it.o: in function `TIM2_IRQHandler':
 C:/Users/Rakshitha.R/OneDrive/Desktop/arm_project/skiil2/project1/Debug/../Core/Src/stm32f4xx_it.c:80:(.text.TIM2_IRQHandler+0x10): undefined reference to `htim2'
@@ -8,5 +7,5 @@ collect2.exe: error: ld returned 1 exit status
 make: *** [makefile:64: project1.elf] Error 1
 "make -j8 all" terminated with exit code 2. Build might be incomplete.
 
-15:41:06 Build Failed. 2 errors, 0 warnings. (took 3s.106ms)
+10:53:36 Build Failed. 2 errors, 0 warnings. (took 1s.81ms)
 
