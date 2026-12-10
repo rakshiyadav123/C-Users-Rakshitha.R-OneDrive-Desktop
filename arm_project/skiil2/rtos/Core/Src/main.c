@@ -1,435 +1,597 @@
 /* USER CODE BEGIN Header */
 /*
- * Project: Bare-Metal Blocking Trap
- * Board: STM32F401RE
- *
- * PA0  - Potentiometer (ADC1_IN0)
- * PA1  - LED1
- * PC1  - LED4 (Mute Indicator)
- * PC0  - RGB RED (Alarm Indicator)
- * PA4  - BUZZER
- * PC13 - B1 Push Button
- * PA2  - USART2 TX
- * PA3  - USART2 RX
+ * @file    : main.c
+ * @brief   : Milestone 2 - FreeRTOS Multitasking
  */
 /* USER CODE END Header */
-
+/* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "cmsis_os.h"
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
 #include <stdio.h>
 #include <string.h>
+/* USER CODE END Includes */
 
-/* Peripheral handles */
+/* Private typedef -----------------------------------------------------------*/
+/* USER CODE BEGIN PTD */
+
+/* USER CODE END PTD */
+
+/* Private define ------------------------------------------------------------*/
+/* USER CODE BEGIN PD */
+
+/* USER CODE END PD */
+
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN PM */
+
+/* USER CODE END PM */
+
+/* Private variables ---------------------------------------------------------*/
 ADC_HandleTypeDef hadc1;
+
 UART_HandleTypeDef huart2;
 
-/* Timing variables */
-static uint32_t last_led_tick = 0;
-static uint32_t last_log_tick = 0;
-static uint32_t last_btn_tick = 0;
+/* Definitions for defaultTask */
+osThreadId_t defaultTaskHandle;
+const osThreadAttr_t defaultTask_attributes = {
+  .name = "defaultTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* USER CODE BEGIN PV */
 
-/* State variables */
-static uint8_t alarm_muted = 0;
-static uint8_t prev_btn = GPIO_PIN_SET;
+static volatile uint32_t g_pot_pct = 0;
 
-static char uart_buf[128];
+static osThreadId_t heartbeatHandle;
+static osThreadId_t sensorHandle;
+static osThreadId_t alarmHandle;
 
-/* Function prototypes */
+static const osThreadAttr_t heartbeat_attr = {
+    .name = "Heartbeat",
+    .stack_size = 256 * 4,
+    .priority = osPriorityLow
+};
+
+static const osThreadAttr_t sensor_attr = {
+    .name = "SensorMon",
+    .stack_size = 512 * 4,
+    .priority = osPriorityNormal
+};
+
+static const osThreadAttr_t alarm_attr = {
+    .name = "Alarm",
+    .stack_size = 512 * 4,
+    .priority = osPriorityAboveNormal
+};
+
+/* USER CODE END PV */
+
+/* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
-void Error_Handler(void);
-
 static void MX_GPIO_Init(void);
-static void MX_ADC1_Init(void);
 static void MX_USART2_UART_Init(void);
+static void MX_ADC1_Init(void);
+void StartDefaultTask(void *argument);
 
-static void UART_Print(const char *s);
-static uint16_t Read_Pot_Raw(void);
-static void Start_Alarm(void);
+/* USER CODE BEGIN PFP */
 
-/* Pin definitions */
-#define LED1_PIN       GPIO_PIN_1
-#define BUZZER_PIN     GPIO_PIN_4
-#define RGB_RED_PIN    GPIO_PIN_0
-#define LED4_PIN       GPIO_PIN_1
-#define BUTTON_PIN     GPIO_PIN_13
+void HeartbeatTask(void *argument);
+void SensorMonitorTask(void *argument);
+void AlarmTask(void *argument);
+void App_RTOS_Init(void);
 
-/* UART print */
-static void UART_Print(const char *s)
+/* USER CODE END PFP */
+
+/* Private user code ---------------------------------------------------------*/
+/* USER CODE BEGIN 0 */
+
+/* UART Print Function */
+static void UART_Print_Raw(const char *s)
 {
-    HAL_UART_Transmit(&huart2,
-                      (uint8_t *)s,
-                      (uint16_t)strlen(s),
-                      HAL_MAX_DELAY);
+    HAL_UART_Transmit(
+        &huart2,
+        (uint8_t *)s,
+        (uint16_t)strlen(s),
+        HAL_MAX_DELAY
+    );
 }
 
-/* Read potentiometer */
+/* Read Potentiometer ADC Value */
 static uint16_t Read_Pot_Raw(void)
 {
-    uint16_t value = 0;
+    uint16_t val = 0;
 
     if (HAL_ADC_Start(&hadc1) == HAL_OK)
     {
-        if (HAL_ADC_PollForConversion(&hadc1, 100) == HAL_OK)
+        if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK)
         {
-            value = (uint16_t)HAL_ADC_GetValue(&hadc1);
+            val = (uint16_t)HAL_ADC_GetValue(&hadc1);
         }
 
         HAL_ADC_Stop(&hadc1);
     }
 
-    return value;
+    return val;
 }
 
-/* Blocking alarm: 1500 ms */
-static void Start_Alarm(void)
+/* TASK 1: HEARTBEAT LED */
+void HeartbeatTask(void *argument)
 {
-    UART_Print("[ALARM] Threshold exceeded!\r\n");
+    (void)argument;
 
-    /* Buzzer ON - PA4 */
-    HAL_GPIO_WritePin(GPIOA,
-                      BUZZER_PIN,
-                      GPIO_PIN_SET);
-
-    /* RGB RED ON - PC0 */
-    HAL_GPIO_WritePin(GPIOC,
-                      RGB_RED_PIN,
-                      GPIO_PIN_SET);
-
-    /* Blocking delay */
-    HAL_Delay(1500);
-
-    /* Buzzer OFF */
-    HAL_GPIO_WritePin(GPIOA,
-                      BUZZER_PIN,
-                      GPIO_PIN_RESET);
-
-    /* RGB RED OFF */
-    HAL_GPIO_WritePin(GPIOC,
-                      RGB_RED_PIN,
-                      GPIO_PIN_RESET);
-
-    /*
-     * Ignore button presses that occurred
-     * during the blocking alarm.
-     */
-    prev_btn = HAL_GPIO_ReadPin(GPIOC, BUTTON_PIN);
-    last_btn_tick = HAL_GetTick();
-
-    UART_Print("[ALARM] Beep finished!\r\n");
-}
-
-/* MAIN */
-int main(void)
-{
-    HAL_Init();
-
-    SystemClock_Config();
-
-    MX_GPIO_Init();
-    MX_ADC1_Init();
-    MX_USART2_UART_Init();
-
-    UART_Print("\r\n");
-    UART_Print("================================\r\n");
-    UART_Print("STM32 BARE-METAL SYSTEM STARTED\r\n");
-    UART_Print("================================\r\n");
-
-    while (1)
+    for (;;)
     {
-        uint32_t now = HAL_GetTick();
+        HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_1);
 
-        /* --------------------------------
-         * 1. BUTTON CHECK - PC13
-         * -------------------------------- */
+        osDelay(200);
+    }
+}
 
-        if ((now - last_btn_tick) >= 30U)
+/* TASK 2: SENSOR MONITOR */
+void SensorMonitorTask(void *argument)
+{
+    (void)argument;
+
+    char buf[96];
+
+    for (;;)
+    {
+        uint16_t raw = Read_Pot_Raw();
+
+        g_pot_pct = ((uint32_t)raw * 100u) / 4095u;
+
+        snprintf(
+            buf,
+            sizeof(buf),
+            "[SENSOR t=%lu ms] Pot: %lu%%\r\n",
+            (unsigned long)osKernelGetTickCount(),
+            (unsigned long)g_pot_pct
+        );
+
+        UART_Print_Raw(buf);
+
+        osDelay(250);
+    }
+}
+
+/* TASK 3: ALARM */
+void AlarmTask(void *argument)
+{
+    (void)argument;
+
+    for (;;)
+    {
+        if (g_pot_pct > 70u)
         {
-            last_btn_tick = now;
+            UART_Print_Raw(
+                "[ALARM] Siren Active: BEEP-BEEP-BEEP!\r\n"
+            );
 
-            uint8_t btn =
-                HAL_GPIO_ReadPin(GPIOC, BUTTON_PIN);
-
-            if ((btn == GPIO_PIN_RESET) &&
-                (prev_btn == GPIO_PIN_SET))
+            for (int i = 0; i < 3; i++)
             {
-                alarm_muted ^= 1U;
+                /* Buzzer ON */
+                HAL_GPIO_WritePin(
+                    GPIOA,
+                    GPIO_PIN_4,
+                    GPIO_PIN_SET
+                );
 
-                /* LED4 - PC1 */
-                HAL_GPIO_WritePin(GPIOC,
-                                  LED4_PIN,
-                                  alarm_muted ?
-                                  GPIO_PIN_SET :
-                                  GPIO_PIN_RESET);
+                /* Red LED ON */
+                HAL_GPIO_WritePin(
+                    GPIOC,
+                    GPIO_PIN_0,
+                    GPIO_PIN_SET
+                );
 
-                if (alarm_muted)
-                {
-                    UART_Print("[BTN] Alarm MUTED!\r\n");
-                }
-                else
-                {
-                    UART_Print("[BTN] Alarm UNMUTED!\r\n");
-                }
+                osDelay(250);
+
+                /* Buzzer OFF */
+                HAL_GPIO_WritePin(
+                    GPIOA,
+                    GPIO_PIN_4,
+                    GPIO_PIN_RESET
+                );
+
+                /* Red LED OFF */
+                HAL_GPIO_WritePin(
+                    GPIOC,
+                    GPIO_PIN_0,
+                    GPIO_PIN_RESET
+                );
+
+                osDelay(250);
             }
-
-            prev_btn = btn;
         }
-
-        /* --------------------------------
-         * 2. LED1 BLINK - EVERY 200 ms
-         * -------------------------------- */
-
-        now = HAL_GetTick();
-
-        if ((now - last_led_tick) >= 200U)
+        else
         {
-            last_led_tick = now;
-
-            HAL_GPIO_TogglePin(GPIOA, LED1_PIN);
-        }
-
-        /* --------------------------------
-         * 3. ADC + UART - EVERY 500 ms
-         * -------------------------------- */
-
-        now = HAL_GetTick();
-
-        if ((now - last_log_tick) >= 500U)
-        {
-            last_log_tick = now;
-
-            uint16_t raw = Read_Pot_Raw();
-
-            uint32_t pct =
-                ((uint32_t)raw * 100U) / 4095U;
-
-            snprintf(uart_buf,
-                     sizeof(uart_buf),
-                     "[BAREMETAL t=%lu ms] Pot: %lu%% | Muted: %u\r\n",
-                     (unsigned long)now,
-                     (unsigned long)pct,
-                     alarm_muted);
-
-            UART_Print(uart_buf);
-
-            /* --------------------------------
-             * 4. ALARM THRESHOLD
-             * -------------------------------- */
-
-            if ((pct > 70U) && (alarm_muted == 0U))
-            {
-                Start_Alarm();
-
-                /*
-                 * Restart log timer.
-                 * Next log occurs 500 ms after
-                 * the 1500 ms blocking alarm.
-                 */
-                last_log_tick = HAL_GetTick();
-            }
+            osDelay(100);
         }
     }
 }
 
-/* --------------------------------
- * SYSTEM CLOCK CONFIGURATION
- * HSI 16 MHz -> PLL -> 84 MHz
- * -------------------------------- */
-
-void SystemClock_Config(void)
+/* CREATE THREE RTOS TASKS */
+void App_RTOS_Init(void)
 {
-    RCC_OscInitTypeDef RCC_OscInitStruct = {0};
-    RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
-
-    __HAL_RCC_PWR_CLK_ENABLE();
-
-    __HAL_PWR_VOLTAGESCALING_CONFIG(
-        PWR_REGULATOR_VOLTAGE_SCALE2
+    heartbeatHandle = osThreadNew(
+        HeartbeatTask,
+        NULL,
+        &heartbeat_attr
     );
 
-    RCC_OscInitStruct.OscillatorType =
-        RCC_OSCILLATORTYPE_HSI;
+    sensorHandle = osThreadNew(
+        SensorMonitorTask,
+        NULL,
+        &sensor_attr
+    );
 
-    RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+    alarmHandle = osThreadNew(
+        AlarmTask,
+        NULL,
+        &alarm_attr
+    );
 
-    RCC_OscInitStruct.HSICalibrationValue =
-        RCC_HSICALIBRATION_DEFAULT;
-
-    RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
-    RCC_OscInitStruct.PLL.PLLSource =
-        RCC_PLLSOURCE_HSI;
-
-    RCC_OscInitStruct.PLL.PLLM = 16;
-    RCC_OscInitStruct.PLL.PLLN = 336;
-    RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV4;
-    RCC_OscInitStruct.PLL.PLLQ = 7;
-
-    if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
-    {
-        Error_Handler();
-    }
-
-    RCC_ClkInitStruct.ClockType =
-        RCC_CLOCKTYPE_HCLK |
-        RCC_CLOCKTYPE_SYSCLK |
-        RCC_CLOCKTYPE_PCLK1 |
-        RCC_CLOCKTYPE_PCLK2;
-
-    RCC_ClkInitStruct.SYSCLKSource =
-        RCC_SYSCLKSOURCE_PLLCLK;
-
-    RCC_ClkInitStruct.AHBCLKDivider =
-        RCC_SYSCLK_DIV1;
-
-    RCC_ClkInitStruct.APB1CLKDivider =
-        RCC_HCLK_DIV2;
-
-    RCC_ClkInitStruct.APB2CLKDivider =
-        RCC_HCLK_DIV1;
-
-    if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct,
-                            FLASH_LATENCY_2) != HAL_OK)
+    if (heartbeatHandle == NULL ||
+        sensorHandle == NULL ||
+        alarmHandle == NULL)
     {
         Error_Handler();
     }
 }
 
-/* --------------------------------
- * ADC1 INITIALIZATION
- * -------------------------------- */
+/* USER CODE END 0 */
 
+/**
+  * @brief  The application entry point.
+  * @retval int
+  */
+int main(void)
+{
+
+  /* USER CODE BEGIN 1 */
+
+  /* USER CODE END 1 */
+
+  /* MCU Configuration--------------------------------------------------------*/
+
+  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
+  HAL_Init();
+
+  /* USER CODE BEGIN Init */
+
+  /* USER CODE END Init */
+
+  /* Configure the system clock */
+  SystemClock_Config();
+
+  /* USER CODE BEGIN SysInit */
+
+  /* USER CODE END SysInit */
+
+  /* Initialize all configured peripherals */
+  MX_GPIO_Init();
+  MX_USART2_UART_Init();
+  MX_ADC1_Init();
+  /* USER CODE BEGIN 2 */
+
+    UART_Print_Raw(
+        "\r\n========================================================\r\n"
+    );
+
+    UART_Print_Raw(
+        " TCE PHASE 4 DAY 2 - MILESTONE 2: FREERTOS MULTITASKING\r\n"
+    );
+
+    UART_Print_Raw(
+        "========================================================\r\n\r\n"
+    );
+
+  /* USER CODE END 2 */
+
+  /* Init scheduler */
+  osKernelInitialize();
+
+  /* USER CODE BEGIN RTOS_MUTEX */
+  /* add mutexes, ... */
+  /* USER CODE END RTOS_MUTEX */
+
+  /* USER CODE BEGIN RTOS_SEMAPHORES */
+  /* add semaphores, ... */
+  /* USER CODE END RTOS_SEMAPHORES */
+
+  /* USER CODE BEGIN RTOS_TIMERS */
+  /* start timers, add new ones, ... */
+  /* USER CODE END RTOS_TIMERS */
+
+  /* USER CODE BEGIN RTOS_QUEUES */
+  /* add queues, ... */
+  /* USER CODE END RTOS_QUEUES */
+
+  /* Create the thread(s) */
+  /* creation of defaultTask */
+  defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+
+  /* USER CODE BEGIN RTOS_THREADS */
+  /* add threads, ... */
+  /* USER CODE END RTOS_THREADS */
+
+  /* USER CODE BEGIN RTOS_EVENTS */
+  /* add events, ... */
+  /* USER CODE END RTOS_EVENTS */
+
+  /* Start scheduler */
+  osKernelStart();
+
+  /* We should never get here as control is now taken by the scheduler */
+
+  /* Infinite loop */
+  /* USER CODE BEGIN WHILE */
+  while (1)
+  {
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
+  }
+  /* USER CODE END 3 */
+}
+
+/**
+  * @brief System Clock Configuration
+  * @retval None
+  */
+void SystemClock_Config(void)
+{
+  RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+  RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+
+  /** Configure the main internal regulator output voltage
+  */
+  __HAL_RCC_PWR_CLK_ENABLE();
+  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE2);
+
+  /** Initializes the RCC Oscillators according to the specified parameters
+  * in the RCC_OscInitTypeDef structure.
+  */
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
+  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI;
+  RCC_OscInitStruct.PLL.PLLM = 16;
+  RCC_OscInitStruct.PLL.PLLN = 336;
+  RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV4;
+  RCC_OscInitStruct.PLL.PLLQ = 7;
+  if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /** Initializes the CPU, AHB and APB buses clocks
+  */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+  RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
+  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+}
+
+/**
+  * @brief ADC1 Initialization Function
+  * @param None
+  * @retval None
+  */
 static void MX_ADC1_Init(void)
 {
-    ADC_ChannelConfTypeDef sConfig = {0};
 
-    hadc1.Instance = ADC1;
+  /* USER CODE BEGIN ADC1_Init 0 */
 
-    hadc1.Init.ClockPrescaler =
-        ADC_CLOCK_SYNC_PCLK_DIV4;
+  /* USER CODE END ADC1_Init 0 */
 
-    hadc1.Init.Resolution =
-        ADC_RESOLUTION_12B;
+  ADC_ChannelConfTypeDef sConfig = {0};
 
-    hadc1.Init.ScanConvMode = DISABLE;
-    hadc1.Init.ContinuousConvMode = DISABLE;
-    hadc1.Init.DiscontinuousConvMode = DISABLE;
+  /* USER CODE BEGIN ADC1_Init 1 */
 
-    hadc1.Init.ExternalTrigConvEdge =
-        ADC_EXTERNALTRIGCONVEDGE_NONE;
+  /* USER CODE END ADC1_Init 1 */
 
-    hadc1.Init.ExternalTrigConv =
-        ADC_SOFTWARE_START;
+  /** Configure the global features of the ADC (Clock, Resolution, Data Alignment and number of conversion)
+  */
+  hadc1.Instance = ADC1;
+  hadc1.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;
+  hadc1.Init.Resolution = ADC_RESOLUTION_12B;
+  hadc1.Init.ScanConvMode = DISABLE;
+  hadc1.Init.ContinuousConvMode = DISABLE;
+  hadc1.Init.DiscontinuousConvMode = DISABLE;
+  hadc1.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE;
+  hadc1.Init.ExternalTrigConv = ADC_SOFTWARE_START;
+  hadc1.Init.DataAlign = ADC_DATAALIGN_RIGHT;
+  hadc1.Init.NbrOfConversion = 1;
+  hadc1.Init.DMAContinuousRequests = DISABLE;
+  hadc1.Init.EOCSelection = ADC_EOC_SINGLE_CONV;
+  if (HAL_ADC_Init(&hadc1) != HAL_OK)
+  {
+    Error_Handler();
+  }
 
-    hadc1.Init.DataAlign =
-        ADC_DATAALIGN_RIGHT;
+  /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
+  */
+  sConfig.Channel = ADC_CHANNEL_0;
+  sConfig.Rank = 1;
+  sConfig.SamplingTime = ADC_SAMPLETIME_3CYCLES;
+  if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN ADC1_Init 2 */
 
-    hadc1.Init.NbrOfConversion = 1;
-    hadc1.Init.DMAContinuousRequests = DISABLE;
-    hadc1.Init.EOCSelection = ADC_EOC_SINGLE_CONV;
+  /* USER CODE END ADC1_Init 2 */
 
-    if (HAL_ADC_Init(&hadc1) != HAL_OK)
-    {
-        Error_Handler();
-    }
-
-    sConfig.Channel = ADC_CHANNEL_0;
-    sConfig.Rank = 1;
-
-    sConfig.SamplingTime =
-        ADC_SAMPLETIME_84CYCLES;
-
-    if (HAL_ADC_ConfigChannel(&hadc1,
-                              &sConfig) != HAL_OK)
-    {
-        Error_Handler();
-    }
 }
 
-/* --------------------------------
- * USART2 INITIALIZATION
- * -------------------------------- */
-
+/**
+  * @brief USART2 Initialization Function
+  * @param None
+  * @retval None
+  */
 static void MX_USART2_UART_Init(void)
 {
-    huart2.Instance = USART2;
 
-    huart2.Init.BaudRate = 115200;
-    huart2.Init.WordLength = UART_WORDLENGTH_8B;
-    huart2.Init.StopBits = UART_STOPBITS_1;
-    huart2.Init.Parity = UART_PARITY_NONE;
-    huart2.Init.Mode = UART_MODE_TX_RX;
-    huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-    huart2.Init.OverSampling = UART_OVERSAMPLING_16;
+  /* USER CODE BEGIN USART2_Init 0 */
 
-    if (HAL_UART_Init(&huart2) != HAL_OK)
-    {
-        Error_Handler();
-    }
+  /* USER CODE END USART2_Init 0 */
+
+  /* USER CODE BEGIN USART2_Init 1 */
+
+  /* USER CODE END USART2_Init 1 */
+  huart2.Instance = USART2;
+  huart2.Init.BaudRate = 115200;
+  huart2.Init.WordLength = UART_WORDLENGTH_8B;
+  huart2.Init.StopBits = UART_STOPBITS_1;
+  huart2.Init.Parity = UART_PARITY_NONE;
+  huart2.Init.Mode = UART_MODE_TX_RX;
+  huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart2.Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(&huart2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN USART2_Init 2 */
+
+  /* USER CODE END USART2_Init 2 */
+
 }
 
-/* --------------------------------
- * GPIO INITIALIZATION
- * -------------------------------- */
-
+/**
+  * @brief GPIO Initialization Function
+  * @param None
+  * @retval None
+  */
 static void MX_GPIO_Init(void)
 {
-    GPIO_InitTypeDef GPIO_InitStruct = {0};
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+  /* USER CODE BEGIN MX_GPIO_Init_1 */
 
-    /* Enable GPIO clocks */
-    __HAL_RCC_GPIOA_CLK_ENABLE();
-    __HAL_RCC_GPIOC_CLK_ENABLE();
+  /* USER CODE END MX_GPIO_Init_1 */
 
-    /* Initial output states */
-    HAL_GPIO_WritePin(GPIOA,
-                      LED1_PIN | BUZZER_PIN,
-                      GPIO_PIN_RESET);
+  /* GPIO Ports Clock Enable */
+  __HAL_RCC_GPIOC_CLK_ENABLE();
+  __HAL_RCC_GPIOH_CLK_ENABLE();
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
 
-    HAL_GPIO_WritePin(GPIOC,
-                      RGB_RED_PIN | LED4_PIN,
-                      GPIO_PIN_RESET);
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOC, RGB_RED_Pin|LED4_Pin, GPIO_PIN_RESET);
 
-    /* PA0 - Potentiometer */
-    GPIO_InitStruct.Pin = GPIO_PIN_0;
-    GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOA, LED1_Pin|BUZZER_Pin|LD2_Pin, GPIO_PIN_RESET);
 
-    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+  /*Configure GPIO pin : PC13 */
+  GPIO_InitStruct.Pin = GPIO_PIN_13;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
-    /* PA1 - LED1, PA4 - Buzzer */
-    GPIO_InitStruct.Pin =
-        LED1_PIN | BUZZER_PIN;
+  /*Configure GPIO pins : RGB_RED_Pin LED4_Pin */
+  GPIO_InitStruct.Pin = RGB_RED_Pin|LED4_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
-    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  /*Configure GPIO pins : LED1_Pin BUZZER_Pin LD2_Pin */
+  GPIO_InitStruct.Pin = LED1_Pin|BUZZER_Pin|LD2_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 5, 0);
+  HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
 
-    /* PC0 - RGB RED, PC1 - LED4 */
-    GPIO_InitStruct.Pin =
-        RGB_RED_PIN | LED4_PIN;
+  /* USER CODE BEGIN MX_GPIO_Init_2 */
 
-    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-
-    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-    /* PC13 - B1 push button */
-    GPIO_InitStruct.Pin = BUTTON_PIN;
-    GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
-
-    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+  /* USER CODE END MX_GPIO_Init_2 */
 }
 
-/* --------------------------------
- * ERROR HANDLER
- * -------------------------------- */
+/* USER CODE BEGIN 4 */
 
+/* USER CODE END 4 */
+
+/* USER CODE BEGIN Header_StartDefaultTask */
+/**
+  * @brief  Function implementing the defaultTask thread.
+  * @param  argument: Not used
+  * @retval None
+  */
+/* USER CODE END Header_StartDefaultTask */
+void StartDefaultTask(void *argument)
+{
+  /* USER CODE BEGIN 5 */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END 5 */
+}
+
+/**
+  * @brief  Period elapsed callback in non blocking mode
+  * @note   This function is called  when TIM1 interrupt took place, inside
+  * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
+  * a global variable "uwTick" used as application time base.
+  * @param  htim : TIM handle
+  * @retval None
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  /* USER CODE BEGIN Callback 0 */
+
+  /* USER CODE END Callback 0 */
+  if (htim->Instance == TIM1)
+  {
+    HAL_IncTick();
+  }
+  /* USER CODE BEGIN Callback 1 */
+
+  /* USER CODE END Callback 1 */
+}
+
+/**
+  * @brief  This function is executed in case of error occurrence.
+  * @retval None
+  */
 void Error_Handler(void)
 {
-    __disable_irq();
-
-    while (1)
-    {
-    }
+  /* USER CODE BEGIN Error_Handler_Debug */
+  /* User can add his own implementation to report the HAL error return state */
+  __disable_irq();
+  while (1)
+  {
+  }
+  /* USER CODE END Error_Handler_Debug */
 }
+#ifdef USE_FULL_ASSERT
+/**
+  * @brief  Reports the name of the source file and the source line number
+  *         where the assert_param error has occurred.
+  * @param  file: pointer to the source file name
+  * @param  line: assert_param error line source number
+  * @retval None
+  */
+void assert_failed(uint8_t *file, uint32_t line)
+{
+  /* USER CODE BEGIN 6 */
+  /* User can add his own implementation to report the file name and line number,
+     ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
+  /* USER CODE END 6 */
+}
+#endif /* USE_FULL_ASSERT */

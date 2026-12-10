@@ -1,0 +1,47 @@
+10:35:37 **** Incremental Build of configuration Debug for project milestone3 ****
+make -j8 all 
+arm-none-eabi-gcc "../Core/Src/main.c" -mcpu=cortex-m4 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F401xE -c -I../Core/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I../Drivers/CMSIS/Include -I../Middlewares/Third_Party/FreeRTOS/Source/include -I../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I../Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Core/Src/main.d" -MT"Core/Src/main.o" --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -o "Core/Src/main.o"
+arm-none-eabi-gcc "../Core/Src/stm32f4xx_it.c" -mcpu=cortex-m4 -std=gnu11 -g3 -DDEBUG -DUSE_HAL_DRIVER -DSTM32F401xE -c -I../Core/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc -I../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I../Drivers/CMSIS/Include -I../Middlewares/Third_Party/FreeRTOS/Source/include -I../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2 -I../Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F -O0 -ffunction-sections -fdata-sections -Wall -fstack-usage -fcyclomatic-complexity -MMD -MP -MF"Core/Src/stm32f4xx_it.d" -MT"Core/Src/stm32f4xx_it.o" --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -o "Core/Src/stm32f4xx_it.o"
+../Core/Src/main.c: In function 'UART_Print_Safe':
+../Core/Src/main.c:106:10: error: 'uartMutexHandle' undeclared (first use in this function); did you mean 'uartMutex_attr'?
+  106 |         (uartMutexHandle != NULL))
+      |          ^~~~~~~~~~~~~~~
+      |          uartMutex_attr
+../Core/Src/main.c:106:10: note: each undeclared identifier is reported only once for each function it appears in
+../Core/Src/main.c:112:41: warning: implicit declaration of function 'strlen' [-Wimplicit-function-declaration]
+  112 |                               (uint16_t)strlen(s),
+      |                                         ^~~~~~
+../Core/Src/main.c:22:1: note: include '<string.h>' or provide a declaration of 'strlen'
+   21 | #include "cmsis_os.h"
+  +++ |+#include <string.h>
+   22 | 
+../Core/Src/main.c:112:41: warning: incompatible implicit declaration of built-in function 'strlen' [-Wbuiltin-declaration-mismatch]
+  112 |                               (uint16_t)strlen(s),
+      |                                         ^~~~~~
+../Core/Src/main.c:112:41: note: include '<string.h>' or provide a declaration of 'strlen'
+../Core/Src/main.c:122:37: warning: incompatible implicit declaration of built-in function 'strlen' [-Wbuiltin-declaration-mismatch]
+  122 |                           (uint16_t)strlen(s),
+      |                                     ^~~~~~
+../Core/Src/main.c:122:37: note: include '<string.h>' or provide a declaration of 'strlen'
+../Core/Src/main.c: In function 'TelemetryAlarmTask':
+../Core/Src/main.c:196:13: warning: implicit declaration of function 'snprintf' [-Wimplicit-function-declaration]
+  196 |             snprintf(buf, sizeof(buf),
+      |             ^~~~~~~~
+../Core/Src/main.c:22:1: note: include '<stdio.h>' or provide a declaration of 'snprintf'
+   21 | #include "cmsis_os.h"
+  +++ |+#include <stdio.h>
+   22 | 
+../Core/Src/main.c:196:13: warning: incompatible implicit declaration of built-in function 'snprintf' [-Wbuiltin-declaration-mismatch]
+  196 |             snprintf(buf, sizeof(buf),
+      |             ^~~~~~~~
+../Core/Src/main.c:196:13: note: include '<stdio.h>' or provide a declaration of 'snprintf'
+../Core/Src/main.c: In function 'App_RTOS_Init':
+../Core/Src/main.c:230:5: error: 'uartMutexHandle' undeclared (first use in this function); did you mean 'uartMutex_attr'?
+  230 |     uartMutexHandle = osMutexNew(&uartMutex_attr);
+      |     ^~~~~~~~~~~~~~~
+      |     uartMutex_attr
+make: *** [Core/Src/subdir.mk:40: Core/Src/main.o] Error 1
+"make -j8 all" terminated with exit code 2. Build might be incomplete.
+
+10:35:40 Build Failed. 3 errors, 5 warnings. (took 2s.946ms)
+

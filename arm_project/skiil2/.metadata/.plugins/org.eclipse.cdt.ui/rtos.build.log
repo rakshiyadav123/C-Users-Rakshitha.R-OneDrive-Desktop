@@ -1,10 +1,10 @@
-11:23:17 **** Incremental Build of configuration Debug for project rtos ****
+13:35:58 **** Incremental Build of configuration Debug for project rtos ****
 make -j8 all 
 arm-none-eabi-size  rtos.elf 
    text	   data	    bss	    dec	    hex	filename
-  14304	     96	   2192	  16592	   40d0	rtos.elf
+  23212	     16	  20560	  43788	   ab0c	rtos.elf
 Finished building: default.size.stdout
  
 
-11:23:17 Build Finished. 0 errors, 0 warnings. (took 834ms)
+13:35:59 Build Finished. 0 errors, 0 warnings. (took 1s.232ms)
 
